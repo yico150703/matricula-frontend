@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Eye, LayoutTemplate, Save, Trash2, Wand2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Circle, Eye, LayoutTemplate, Route, Save, Trash2, Wand2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { plantillasApi } from '../../api/client'
 import Modal from '../../components/Modal'
@@ -15,6 +15,80 @@ const AYUDA = {
   director: 'Asigna a cada sección el docente que tenía en la plantilla, solo si está habilitado para el curso y no tiene cruces.',
   asistente: 'Asigna a cada sesión el aula que tenía en la plantilla, solo si está libre a esa hora.'
 }
+// La ruta de una plantilla: cada rol aplica su parte en orden
+const RUTA = [
+  { parte: 'horarios', rol: 'jefe', quien: 'Jefe de Departamento', que: 'Horarios' },
+  { parte: 'docentes', rol: 'director', quien: 'Director de Escuela', que: 'Docentes' },
+  { parte: 'aulas', rol: 'asistente', quien: 'Asistente de Escuela', que: 'Aulas' }
+]
+// Qué hacer después de aplicar la parte de cada rol
+const SIGUIENTE = {
+  jefe: 'Revisa o ajusta los horarios y pulsa «Enviar al Director de Escuela».',
+  director: 'Revisa los docentes (puedes cambiar cualquiera en la columna Docente) y pulsa «Enviar a confirmación».',
+  asistente: 'Revisa las aulas (puedes cambiar cualquiera en la columna Aula) y pulsa «Publicar para los docentes».'
+}
+
+/** Ruta sugerida: la plantilla que eligió el Jefe pasa al Director (docentes) y luego al Asistente (aulas). */
+function RutaPlantilla({ rol, fase, ruta, puedeAplicar, onAplicar, onElegirOtra }) {
+  const miParte = APLICA[rol]?.que
+  const hecho = ruta?.pasos.includes(miParte)
+  // Paso en curso: el primero sin aplicar cuyo rol puede aplicarlo en esta fase
+  const enCurso = RUTA.findIndex((r) => !ruta?.pasos.includes(r.parte) && APLICA[r.rol].fases.includes(fase))
+  if (!ruta && !(rol === 'jefe' && puedeAplicar)) return null
+  return (
+    <div className="panel-card ruta-plantilla">
+      <div className="ruta-cabecera">
+        <Route size={18} />
+        <div>
+          <strong>Ruta de la plantilla</strong>
+          <small>
+            {ruta
+              ? `«${ruta.nombre}»: cada rol aplica su parte y luego puede editar lo que quiera a mano.`
+              : 'Elige una plantilla para crear los horarios; el Director y el Asistente la recibirán sugerida para docentes y aulas.'}
+          </small>
+        </div>
+      </div>
+      <ol className="ruta-pasos">
+        {RUTA.map((r, i) => {
+          const listo = ruta?.pasos.includes(r.parte)
+          const actual = i === enCurso
+          return (
+            <li key={r.parte} className={listo ? 'done' : actual ? 'current' : ''}>
+              {listo ? <CheckCircle2 size={16} /> : <Circle size={16} />}
+              <span>
+                <b>{r.que}</b>
+                <small>{r.quien}</small>
+              </span>
+              {i < RUTA.length - 1 && <ArrowRight size={14} className="ruta-flecha" />}
+            </li>
+          )
+        })}
+      </ol>
+      {puedeAplicar && ruta && !hecho && (
+        <div className="ruta-accion">
+          <p>
+            {rol === 'jefe' ? 'Aplica los horarios' : rol === 'director' ? 'Aplica los docentes' : 'Aplica las aulas'} de la misma plantilla que usó{' '}
+            {rol === 'jefe' ? 'antes este período' : 'el Jefe de Departamento'}.
+          </p>
+          <div className="ruta-botones">
+            <button type="button" className="btn-primary" onClick={() => onAplicar(ruta)}>
+              <Wand2 size={15} /> {APLICA[rol].boton} de «{ruta.nombre}»
+            </button>
+            <button type="button" className="btn-secondary" onClick={onElegirOtra}>
+              Elegir otra plantilla
+            </button>
+          </div>
+        </div>
+      )}
+      {puedeAplicar && hecho && (
+        <p className="ruta-listo">
+          <CheckCircle2 size={15} /> Ya aplicaste tu parte. {SIGUIENTE[rol]}
+        </p>
+      )}
+    </div>
+  )
+}
+
 const fecha = (iso) => new Date(iso).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })
 
 function GuardarModal({ periodo, onClose, onSaved }) {
@@ -283,13 +357,15 @@ export default function PlantillasPanel({ user, proceso, onApplied }) {
   const fase = proceso.fase
   const haySecciones = proceso.conteo.secciones > 0
   const puedeAplicar = Boolean(APLICA[rol]?.fases.includes(fase))
+  const ruta = proceso.plantilla
   const [lista, setLista] = useState(null)
   const [error, setError] = useState('')
   const [todas, setTodas] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [viendo, setViendo] = useState(null)
   const [aplicando, setAplicando] = useState(null)
-  const [abierto, setAbierto] = useState(puedeAplicar && (rol !== 'jefe' || !haySecciones))
+  // Con una ruta en curso, la lista queda cerrada: el paso sugerido está arriba
+  const [abierto, setAbierto] = useState(puedeAplicar && !ruta && (rol !== 'jefe' || !haySecciones))
 
   const cargar = useCallback(() => {
     plantillasApi
@@ -315,6 +391,14 @@ export default function PlantillasPanel({ user, proceso, onApplied }) {
 
   return (
     <>
+    <RutaPlantilla
+      rol={rol}
+      fase={fase}
+      ruta={ruta}
+      puedeAplicar={puedeAplicar}
+      onAplicar={(r) => setAplicando((lista || []).find((p) => p.id === r.id) || { id: r.id, nombre: r.nombre })}
+      onElegirOtra={() => setAbierto(true)}
+    />
     <details className="panel-card plantillas-panel" open={abierto} onToggle={(e) => setAbierto(e.currentTarget.open)}>
       <summary>
         <LayoutTemplate size={18} />
@@ -349,7 +433,10 @@ export default function PlantillasPanel({ user, proceso, onApplied }) {
           {visibles.map((p) => (
             <li key={p.id} className={p.compatible ? '' : 'incompatible'}>
               <div className="plantilla-info">
-                <strong>{p.nombre}</strong>
+                <strong>
+                  {p.nombre}
+                  {ruta?.id === p.id && <span className="pill pill-ok plantilla-en-uso">En uso en {periodo.cod_per_acad}</span>}
+                </strong>
                 <small>
                   {p.secciones} secciones · {p.con_docente} con docente · {p.con_aula} con aula
                   {p.origen && ` · de ${p.origen}`}

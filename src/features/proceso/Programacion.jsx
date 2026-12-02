@@ -313,6 +313,13 @@ export default function Programacion({ user }) {
     botones.push(['confirmar', 'Confirmar horarios y docentes', CheckCircle2, 'Confirmas que los horarios y los docentes asignados son correctos.'])
   if (rol === 'asistente' && fase === 3)
     botones.push(['enviar_docentes', 'Publicar para los docentes', Send, 'Cada docente verá su horario y deberá confirmarlo o reportar un problema.'])
+  if (rol === 'director' && fase === 4 && cnt.docentes_pendientes > 0)
+    botones.push([
+      'confirmar_pendientes',
+      'Confirmar pendientes y abrir matrícula',
+      CheckCircle2,
+      `Confirmarás en nombre de los docentes las ${cnt.docentes_pendientes} secciones que aún no confirmaron. Las secciones observadas y las solicitudes de cambio abiertas se respetan: si no hay ninguna, los horarios quedan establecidos y se abre la matrícula.`
+    ])
   if (rol === 'director' && fase === 5)
     botones.push(['iniciar_ajustes', 'Iniciar período de ajustes', Wrench, 'Comienzan las clases: se permiten ajustes de horario por 2 semanas.'])
   if (rol === 'director' && (fase === 5 || fase === 6))
@@ -326,7 +333,7 @@ export default function Programacion({ user }) {
         : fase === 3 && rol === 'asistente' && !(p.confirmado_jefe && p.confirmado_director)
           ? `Puedes asignar aulas. Para publicar falta la confirmación de: ${[!p.confirmado_jefe && 'Jefe', !p.confirmado_director && 'Director'].filter(Boolean).join(' y ')}.`
           : fase === 4
-            ? `Docentes: ${cnt.docentes_confirmados} secciones confirmadas, ${cnt.docentes_pendientes} por confirmar, ${cnt.docentes_observados} observadas. Cuando todos confirmen, los horarios quedan establecidos y la matrícula se abre sola.`
+            ? `Docentes: ${cnt.docentes_confirmados} secciones confirmadas, ${cnt.docentes_pendientes} por confirmar, ${cnt.docentes_observados} observadas. Cuando todos confirmen, los horarios quedan establecidos y la matrícula se abre sola.${rol === 'director' && cnt.docentes_pendientes > 0 ? ' Si no puedes esperar, confirma tú las pendientes.' : ''}`
             : null
 
   return (

@@ -2762,3 +2762,23 @@ svg { flex-shrink: 0; }
   .plantilla-acciones { justify-content: flex-end; }
   .plantillas-barra .btn-outline { margin-left: 0; width: 100%; justify-content: center; }
 }
+
+/* Ruta de la plantilla: Jefe (horarios) -> Director (docentes) -> Asistente (aulas) */
+.ruta-plantilla { display: flex; flex-direction: column; gap: 0.9rem; border-left: 4px solid var(--unfv-primary, #b45309); }
+.ruta-cabecera { display: flex; gap: 0.7rem; align-items: flex-start; }
+.ruta-cabecera > svg { flex: none; margin-top: 2px; color: var(--unfv-primary, #b45309); }
+.ruta-cabecera strong { display: block; }
+.ruta-cabecera small { color: #6b7280; }
+.ruta-pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ruta-pasos li { display: flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.75rem; border-radius: 10px; background: #f3f4f6; color: #6b7280; }
+.ruta-pasos li span { display: flex; flex-direction: column; line-height: 1.15; }
+.ruta-pasos li small { font-size: 0.72rem; }
+.ruta-pasos li.done { background: #dcfce7; color: #166534; }
+.ruta-pasos li.current { background: #fff7ed; color: #9a3412; box-shadow: inset 0 0 0 1.5px #fdba74; }
+.ruta-pasos .ruta-flecha { margin-left: 0.35rem; color: #9ca3af; }
+.ruta-accion { display: flex; flex-direction: column; gap: 0.6rem; }
+.ruta-accion p { margin: 0; }
+.ruta-botones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ruta-listo { display: flex; align-items: center; gap: 0.45rem; margin: 0; color: #166534; font-weight: 600; font-size: 0.9rem; }
+.plantilla-en-uso { margin-left: 0.5rem; font-size: 0.7rem; vertical-align: middle; }
+@media (max-width: 640px) { .ruta-pasos .ruta-flecha { display: none; } }
